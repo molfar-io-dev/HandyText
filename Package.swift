@@ -12,7 +12,7 @@ let package = Package(
       targets: ["HandyText"]),
   ],
   targets: [
-    .target(
-      name: "HandyText"),
+    .target(name: "HandyText"),
+    .testTarget(name: "HandyTextTests", dependencies: ["HandyText"], path: "Tests")
   ]
 )
