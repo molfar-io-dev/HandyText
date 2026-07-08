@@ -9,7 +9,7 @@ import Foundation
 
 extension String {
   
-   public func withStyle(_ style: TextStyle) -> NSAttributedString {
+  public func withStyle(_ style: TextStyle) -> NSAttributedString {
     guard let tagScheme = style.tagScheme else {
       return makeAttributed(with: style)
     }
@@ -27,26 +27,56 @@ extension String {
     return result
   }
   
-  private func decompose() -> [(tag: String?, text: String?)] {
-    if isEmpty { return [] }
-    
-    let components = self.components(separatedBy: "<")
-    if components.count == 1 {
-      return [(nil, self)]
-    } else {
-      let tag = components[1].components(separatedBy: ">").first!
-      let head = components[0]
-      let body = self.components(separatedBy: "<\(tag)>")[1].components(separatedBy: "</\(tag)>").first
-      let tail = String(suffix(from: range(of: "</\(tag)>")!.upperBound))
-      var result = [(tag: String?, text: String?)]()
-      result.append((nil, head))
+  func decompose() -> [(tag: String?, text: String?)] {
+    guard !isEmpty else { return [] }
+
+    var result: [(tag: String?, text: String?)] = []
+    var remaining = self
+
+    while let open = remaining.firstIndex(of: "<") {
+      if open > remaining.startIndex {
+        result.append((nil, String(remaining[..<open])))
+      }
+
+      guard let close = remaining[open...].firstIndex(of: ">") else {
+        result.append((nil, String(remaining[open...])))
+        return result
+      }
+
+      let tag = String(remaining[remaining.index(after: open)..<close])
+
+      guard
+        !tag.isEmpty,
+        !tag.contains("<"),
+        !tag.contains(">"),
+        !tag.contains("/")
+      else {
+        result.append((nil, "<"))
+        remaining.removeFirst(open == remaining.startIndex ? 1 : remaining.distance(from: remaining.startIndex, to: open) + 1)
+        continue
+      }
+
+      let closingTag = "</\(tag)>"
+
+      guard let closingRange = remaining.range(of: closingTag) else {
+        result.append((nil, "<"))
+        remaining.removeFirst(open == remaining.startIndex ? 1 : remaining.distance(from: remaining.startIndex, to: open) + 1)
+        continue
+      }
+
+      let body = String(remaining[remaining.index(after: close)..<closingRange.lowerBound])
       result.append((tag, body))
-      result += tail.decompose()
-      
-      return result
+
+      remaining = String(remaining[closingRange.upperBound...])
     }
+
+    if !remaining.isEmpty {
+      result.append((nil, remaining))
+    }
+
+    return result
   }
-  
+
 }
 
 private extension String {
